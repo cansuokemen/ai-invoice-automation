@@ -1,0 +1,16 @@
+# Secrets: API keys live in .env, never in the repo
+.env
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Real documents and run output stay local
+data/private/
+output/
+
+# IDE / OS
+.idea/
+.DS_Store
