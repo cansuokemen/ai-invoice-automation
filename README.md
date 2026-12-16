@@ -2,6 +2,10 @@
 
 Extracts fields from PDF invoices with an LLM, validates them against a schema and routes them: consistent invoices are approved, the rest go to human review. An n8n workflow watches an inbox folder and calls the extractor as an HTTP service.
 
+![Two invoices dropped into the inbox; n8n routes the consistent one to approved/ and the one whose total doesn't add up to review/](docs/demo.gif)
+
+<sub>Recorded from the running pipeline with `scripts/make_demo_gif.py`; every line is real output, only the wait is shortened.</sub>
+
 ```
 files/inbox/*.pdf ──▶ n8n: folder trigger ──▶ read file ──▶ POST /extract (FastAPI + Claude)
                                                                    │
@@ -66,6 +70,7 @@ src/extract.py        extraction + validation, CLI that writes a CSV
 src/service.py        FastAPI wrapper used by n8n
 src/eval.py           scores a CSV against expected.json
 scripts/make_samples.py  fake invoices + ground truth
+scripts/make_demo_gif.py records the running pipeline into docs/demo.gif (needs requirements-dev.txt)
 n8n/invoice-pipeline.json  the workflow
 docker-compose.yml    extractor + n8n
 ```
@@ -75,4 +80,4 @@ docker-compose.yml    extractor + n8n
 - [ ] Email trigger (IMAP) next to the folder trigger
 - [ ] Write approved invoices to a spreadsheet instead of JSON files
 - [ ] Harder eval set: scanned and real-world layouts
-- [ ] Architecture diagram and demo GIF
+- [ ] Architecture diagram
