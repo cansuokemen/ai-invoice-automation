@@ -6,13 +6,35 @@ Extracts fields from PDF invoices with an LLM, validates them against a schema a
 
 <sub>Recorded from the running pipeline with `scripts/make_demo_gif.py`; every line is real output, only the wait is shortened.</sub>
 
+## Architecture
+
+```mermaid
+flowchart LR
+    pdf(["PDF invoice"]) -->|dropped into| inbox[/"files/inbox/"/]
+
+    subgraph compose ["docker compose"]
+        direction LR
+        subgraph n8n ["n8n workflow"]
+            direction TB
+            trigger["Folder trigger"] --> read["Read file"]
+            read --> post["HTTP POST /extract"]
+            post --> check{"needs_review?"}
+        end
+        subgraph svc ["extractor (FastAPI)"]
+            direction TB
+            guard["Checks: PDF only, 10 MB max"] --> llm["Claude: document in, schema out"]
+            llm --> rules["Rules: required fields, subtotal + VAT = total"]
+        end
+    end
+
+    inbox --> trigger
+    post -->|multipart PDF| guard
+    rules -->|JSON + needs_review| check
+    llm <-->|Messages API| claude[("Anthropic API")]
+    check -->|no| approved[/"files/approved/*.json"/]
+    check -->|yes| review[/"files/review/*.json"/]
 ```
-files/inbox/*.pdf ──▶ n8n: folder trigger ──▶ read file ──▶ POST /extract (FastAPI + Claude)
-                                                                   │
-                                          needs_review? ──yes──▶ files/review/<name>.json
-                                                │
-                                                └──no───▶ files/approved/<name>.json
-```
+
 
 ## What it does
 
@@ -80,4 +102,3 @@ docker-compose.yml    extractor + n8n
 - [ ] Email trigger (IMAP) next to the folder trigger
 - [ ] Write approved invoices to a spreadsheet instead of JSON files
 - [ ] Harder eval set: scanned and real-world layouts
-- [ ] Architecture diagram
