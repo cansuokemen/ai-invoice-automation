@@ -59,3 +59,21 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 button:disabled { opacity: .5; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } .drop { transition: none; } }
+
+.badge.checked { background: color-mix(in srgb, var(--accent) 14%, var(--card)); color: var(--accent); }
+.item.review { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.why { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn); font-size: 14px; }
+
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; margin: 12px 0 0; }
+.summary dt { font-size: 13px; color: var(--muted); }
+.summary dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+
+details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+summary { cursor: pointer; color: var(--accent); font-size: 15px; padding: 6px 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 14px; margin: 8px 0 12px; }
+.field { display: grid; gap: 3px; font-size: 13px; color: var(--muted); }
+.field input { font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; min-height: 42px; }
+.field input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+button.ghost { border-color: transparent; color: var(--muted); }

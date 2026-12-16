@@ -1,21 +1,48 @@
-// Invoice reader: upload queue for POST /extract.
+// Invoice reader: upload queue for POST /extract, then review and correct the results.
 {
   const MAX_BYTES = 10 * 1024 * 1024; // same limit as the service
   const PARALLEL = 2;
+  const FIELDS = [
+    ["vendor_name", "Vendor", "text"],
+    ["vendor_tax_id", "Tax ID", "text"],
+    ["invoice_number", "Invoice no.", "text"],
+    ["invoice_date", "Date", "date"],
+    ["currency", "Currency", "text"],
+    ["subtotal", "Subtotal", "number"],
+    ["vat_amount", "VAT", "number"],
+    ["total", "Total", "number"],
+  ];
+  const REASONS = {
+    "subtotal + vat != total": "Subtotal + VAT doesn't equal the total.",
+  };
 
   const $ = (id) => document.getElementById(id);
   const drop = $("drop"), picker = $("picker"), list = $("list"), notice = $("notice");
 
-  /** @type {{id:number,name:string,file:Blob,status:string,error?:string,data?:object}[]} */
+  /**
+   * status: queued | extracting | done | error
+   * data: the /extract answer; checked: a person accepted it despite the flag;
+   * corrected: a person changed fields; open: details expanded.
+   */
   const items = [];
   let nextId = 1;
 
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const byId = (id) => items.find((i) => i.id === id);
+  const fmtMoney = (n, cur) => n == null ? "—" : `${Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur ?? ""}`.trim();
 
   function showNotice(text) {
     notice.textContent = text;
     notice.hidden = !text;
   }
+
+  function reasonText(reason) {
+    if (reason.startsWith("missing: ")) return `Missing: ${reason.slice(9).replaceAll("_", " ")}.`;
+    if (reason.startsWith("error: ")) return reason.slice(7);
+    return REASONS[reason] ?? reason;
+  }
+
+  // ---- queue
 
   function addFiles(files) {
     const rejected = [];
@@ -26,26 +53,25 @@
       else items.unshift({ id: nextId++, name: file.name, file, status: "queued" });
     }
     showNotice(rejected.length ? `Skipped ${rejected.join("; ")}.` : "");
-    render();
+    renderList();
     pump();
   }
 
   async function extract(item) {
     item.status = "extracting";
-    render();
+    renderItem(item);
     const body = new FormData();
     body.append("file", item.file, item.name);
     try {
       const res = await fetch("extract", { method: "POST", body });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.detail || `server answered ${res.status}`);
-      item.data = json;
-      item.status = "done";
+      Object.assign(item, { data: json, status: "done", error: null, open: json.needs_review });
     } catch (err) {
       item.status = "error";
-      item.error = err instanceof TypeError ? "could not reach the server" : err.message;
+      item.error = err instanceof TypeError ? "Could not reach the server." : err.message;
     }
-    render();
+    if (byId(item.id)) renderItem(item); // it may have been removed meanwhile
     pump();
   }
 
@@ -55,29 +81,126 @@
     waiting.slice(0, Math.max(0, PARALLEL - running)).forEach(extract);
   }
 
+  // ---- actions
+
+  async function save(item, form) {
+    const fields = {};
+    for (const [key, , type] of FIELDS) {
+      const raw = form.elements[key].value.trim();
+      fields[key] = raw === "" ? null : type === "number" ? Number(raw) : key === "currency" ? raw.toUpperCase() : raw;
+    }
+    const button = form.querySelector("[data-action=save]");
+    button.disabled = true;
+    button.textContent = "Checking…";
+    try {
+      const res = await fetch("validate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(fields) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(res.status === 422 ? "Some values are not valid (check the date and amounts)." : `server answered ${res.status}`);
+      Object.assign(item.data, fields, json);
+      item.corrected = true;
+      item.checked = false;
+      item.saveError = null;
+      item.open = json.needs_review;
+    } catch (err) {
+      item.saveError = err instanceof TypeError ? "Could not reach the server." : err.message;
+    }
+    renderItem(item);
+  }
+
+  function act(item, action, form) {
+    if (action === "save") return save(item, form);
+    if (action === "accept") { item.checked = true; item.open = false; }
+    if (action === "retry") { item.status = "queued"; item.error = null; pump(); }
+    if (action === "pdf") { window.open(URL.createObjectURL(item.file), "_blank", "noopener"); return; }
+    if (action === "remove") { items.splice(items.indexOf(item), 1); renderList(); return; }
+    renderItem(item);
+  }
+
+  // ---- rendering
+
+  function state(item) {
+    if (item.status !== "done") return item.status;
+    if (!item.data.needs_review) return "ok";
+    return item.checked ? "checked" : "review";
+  }
+
   function badge(item) {
-    if (item.status === "queued") return `<span class="badge queued">Queued</span>`;
-    if (item.status === "extracting") return `<span class="badge extracting"><span class="spin" aria-hidden="true"></span>Reading…</span>`;
-    if (item.status === "error") return `<span class="badge error">Failed</span>`;
-    return item.data.needs_review ? `<span class="badge review">Needs review</span>` : `<span class="badge ok">Approved</span>`;
+    return {
+      queued: `<span class="badge queued">Queued</span>`,
+      extracting: `<span class="badge extracting"><span class="spin" aria-hidden="true"></span>Reading…</span>`,
+      error: `<span class="badge error">Failed</span>`,
+      ok: `<span class="badge ok">${item.corrected ? "Approved after fix" : "Approved"}</span>`,
+      review: `<span class="badge review">Needs review</span>`,
+      checked: `<span class="badge checked">Accepted by you</span>`,
+    }[state(item)];
+  }
+
+  function form(item) {
+    const d = item.data;
+    const inputs = FIELDS.map(([key, label, type]) => `
+      <label class="field"><span>${label}</span>
+        <input name="${key}" type="${type}" ${type === "number" ? 'step="0.01" inputmode="decimal"' : ""}
+          ${key === "currency" ? 'maxlength="3" autocapitalize="characters"' : ""} value="${esc(d[key])}">
+      </label>`).join("");
+    const review = state(item) === "review";
+    return `
+      <form class="fields" data-id="${item.id}">
+        <div class="grid">${inputs}</div>
+        ${item.saveError ? `<p class="item-msg error" role="alert">${esc(item.saveError)}</p>` : ""}
+        <div class="actions">
+          <button type="submit" class="primary" data-action="save">Save changes</button>
+          ${review ? `<button type="button" data-action="accept">Accept as is</button>` : ""}
+          <button type="button" data-action="pdf">View PDF</button>
+          <button type="button" class="ghost" data-action="remove">Remove</button>
+        </div>
+      </form>`;
   }
 
   function body(item) {
-    if (item.status === "error") return `<p class="item-msg error">${esc(item.error)}</p>`;
+    if (item.status === "error") {
+      return `<p class="item-msg error">${esc(item.error)}</p>
+        <div class="actions"><button type="button" data-action="retry">Retry</button>
+        <button type="button" class="ghost" data-action="remove">Remove</button></div>`;
+    }
     if (item.status !== "done") return "";
     const d = item.data;
-    return `<p class="item-msg">${esc(d.vendor_name)} · ${esc(d.invoice_number)} · ${esc(d.total)} ${esc(d.currency)}</p>`;
+    const why = d.needs_review ? `<p class="why">${esc(reasonText(d.review_reason))}</p>` : "";
+    return `
+      ${why}
+      <dl class="summary">
+        <div><dt>Vendor</dt><dd>${esc(d.vendor_name ?? "—")}</dd></div>
+        <div><dt>Invoice no.</dt><dd>${esc(d.invoice_number ?? "—")}</dd></div>
+        <div><dt>Date</dt><dd>${esc(d.invoice_date ?? "—")}</dd></div>
+        <div><dt>Total</dt><dd>${esc(fmtMoney(d.total, d.currency))}</dd></div>
+      </dl>
+      <details ${item.open ? "open" : ""}><summary>All fields</summary>${form(item)}</details>`;
   }
 
-  function render() {
-    $("empty").hidden = items.length > 0;
-    $("count").textContent = items.length ? `(${items.length})` : "";
-    list.innerHTML = items.map((item) => `
-      <li class="item" data-id="${item.id}">
-        <div class="item-head"><span class="item-name">${esc(item.name)}</span>${badge(item)}</div>
-        ${body(item)}
-      </li>`).join("");
+  function itemHtml(item) {
+    return `<li class="item ${state(item)}" data-id="${item.id}">
+      <div class="item-head"><span class="item-name">${esc(item.name)}</span>${badge(item)}</div>
+      ${body(item)}
+    </li>`;
   }
+
+  function renderItem(item) {
+    const el = list.querySelector(`li[data-id="${item.id}"]`);
+    if (el) el.outerHTML = itemHtml(item);
+    renderCount();
+  }
+
+  function renderList() {
+    list.innerHTML = items.map(itemHtml).join("");
+    renderCount();
+  }
+
+  function renderCount() {
+    $("empty").hidden = items.length > 0;
+    const review = items.filter((i) => state(i) === "review").length;
+    $("count").textContent = items.length ? `(${items.length}${review ? ` · ${review} to review` : ""})` : "";
+  }
+
+  // ---- events
 
   picker.addEventListener("change", () => { addFiles(picker.files); picker.value = ""; });
   for (const type of ["dragenter", "dragover"]) {
@@ -91,5 +214,21 @@
   window.addEventListener("dragover", (e) => e.preventDefault());
   window.addEventListener("drop", (e) => e.preventDefault());
 
-  render();
+  list.addEventListener("click", (e) => {
+    const button = e.target.closest("button[data-action]");
+    if (!button || button.type === "submit") return;
+    const item = byId(Number(button.closest("li").dataset.id));
+    if (item) act(item, button.dataset.action, button.closest("form"));
+  });
+  list.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const item = byId(Number(e.target.dataset.id));
+    if (item) act(item, "save", e.target);
+  });
+  list.addEventListener("toggle", (e) => {
+    const item = byId(Number(e.target.closest("li")?.dataset.id));
+    if (item) item.open = e.target.open;
+  }, true);
+
+  renderList();
 }
