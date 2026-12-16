@@ -12,6 +12,8 @@
     ["vat_amount", "VAT", "number"],
     ["total", "Total", "number"],
   ];
+  // Fake invoices served by the app: one clean, one wrong total, one missing its number.
+  const SAMPLES = ["invoice-01.pdf", "invoice-03-bad-total.pdf", "invoice-07-no-number.pdf"];
   const REASONS = {
     "subtotal + vat != total": "Subtotal + VAT doesn't equal the total.",
   };
@@ -137,6 +139,23 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  async function loadSamples() {
+    const button = $("samples");
+    button.disabled = true;
+    try {
+      const files = await Promise.all(SAMPLES.map(async (name) => {
+        const res = await fetch(`samples/${name}`);
+        if (!res.ok) throw new Error(`${name}: ${res.status}`);
+        return new File([await res.blob()], name, { type: "application/pdf" });
+      }));
+      addFiles(files);
+    } catch (err) {
+      showNotice(`Could not load the sample invoices (${err.message}).`);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   function clearAll() {
     if (!confirm("Remove all invoices from this list?")) return;
     items.length = 0;
@@ -233,6 +252,7 @@
   // ---- events
 
   $("export").addEventListener("click", exportCsv);
+  $("samples").addEventListener("click", loadSamples);
   $("clear").addEventListener("click", clearAll);
   picker.addEventListener("change", () => { addFiles(picker.files); picker.value = ""; });
   for (const type of ["dragenter", "dragover"]) {

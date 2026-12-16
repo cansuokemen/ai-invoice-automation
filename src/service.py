@@ -5,6 +5,7 @@ POST /extract  multipart form, field "file": a PDF invoice
                -> 200 {file, <invoice fields>, needs_review, review_reason}
 POST /validate JSON invoice fields (e.g. after a person corrected them)
                -> 200 {needs_review, review_reason}, same rules as /extract
+GET  /samples/<name>.pdf  the fake sample invoices
 GET  /health   -> 200 {"status": "ok"}
 
 Requires ANTHROPIC_API_KEY in the environment.
@@ -56,5 +57,7 @@ def validate_invoice(inv: Invoice) -> dict:
     return {"needs_review": bool(reason), "review_reason": reason}
 
 
+# Fake invoices for the web app's "try a sample" button.
+app.mount("/samples", StaticFiles(directory=Path(__file__).parent.parent / "samples"), name="samples")
 # Last, so the API routes above take precedence over static files.
 app.mount("/", StaticFiles(directory=Path(__file__).parent / "web", html=True), name="web")

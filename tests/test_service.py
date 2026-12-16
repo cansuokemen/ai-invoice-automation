@@ -103,3 +103,9 @@ def test_validate_uses_the_same_rules(client):
 def test_validate_rejects_bad_types(client):
     r = client.post("/validate", json={**GOOD.model_dump(mode="json"), "invoice_date": "not a date"})
     assert r.status_code == 422
+
+
+def test_serves_sample_invoices(client):
+    r = client.get("/samples/invoice-01.pdf")
+    assert r.status_code == 200
+    assert r.content.startswith(b"%PDF-")
