@@ -17,12 +17,12 @@ flowchart TB
         rules["rules: required fields,<br/>subtotal + VAT = total"]
         route{"n8n: needs_review?"}
     end
-    claude[("Claude API<br/>document in, schema out")]
+    claude[("Claude API")]
 
     inbox --> trigger
     trigger -->|"POST /extract"| api
-    api <--> claude
-    api --> rules
+    api -->|"PDF as document"| claude
+    claude -->|"fields, parsed into the schema"| rules
     rules -->|"JSON + needs_review"| route
     route -->|no| approved[/"files/approved/*.json"/]
     route -->|yes| review[/"files/review/*.json"/]
