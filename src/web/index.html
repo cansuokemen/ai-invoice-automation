@@ -25,6 +25,10 @@
   <section aria-labelledby="results-title">
     <div class="bar">
       <h2 id="results-title">Invoices <span id="count" class="muted"></span></h2>
+      <div class="actions">
+        <button id="export" type="button" class="primary" disabled>Download CSV</button>
+        <button id="clear" type="button" class="ghost" disabled>Clear all</button>
+      </div>
     </div>
     <p id="empty" class="muted">No invoices yet.</p>
     <ul id="list" class="list" aria-live="polite"></ul>

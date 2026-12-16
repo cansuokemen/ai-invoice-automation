@@ -116,6 +116,34 @@
     renderItem(item);
   }
 
+  function exportCsv() {
+    const done = items.filter((i) => i.status === "done").reverse(); // upload order
+    const status = { ok: "approved", checked: "accepted_by_reviewer", review: "needs_review" };
+    const header = ["file", ...FIELDS.map(([key]) => key), "status", "review_reason", "corrected_by_person"];
+    const rows = done.map((i) => [i.name, ...FIELDS.map(([key]) => i.data[key]), status[state(i)], i.data.review_reason, i.corrected ? "yes" : "no"]);
+    const cell = (v) => {
+      let s = String(v ?? "");
+      // Text read from a PDF is untrusted: keep spreadsheets from running it as a formula.
+      if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return /[",\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+    };
+    const csv = [header, ...rows].map((r) => r.map(cell).join(",")).join("\r\n");
+    // The BOM makes Excel read the file as UTF-8 (Turkish characters).
+    const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `invoices-${new Date().toLocaleDateString("sv")}.csv` });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function clearAll() {
+    if (!confirm("Remove all invoices from this list?")) return;
+    items.length = 0;
+    showNotice("");
+    renderList();
+  }
+
   // ---- rendering
 
   function state(item) {
@@ -198,10 +226,14 @@
     $("empty").hidden = items.length > 0;
     const review = items.filter((i) => state(i) === "review").length;
     $("count").textContent = items.length ? `(${items.length}${review ? ` · ${review} to review` : ""})` : "";
+    $("export").disabled = !items.some((i) => i.status === "done");
+    $("clear").disabled = items.length === 0 || items.some((i) => i.status === "extracting");
   }
 
   // ---- events
 
+  $("export").addEventListener("click", exportCsv);
+  $("clear").addEventListener("click", clearAll);
   picker.addEventListener("change", () => { addFiles(picker.files); picker.value = ""; });
   for (const type of ["dragenter", "dragover"]) {
     drop.addEventListener(type, (e) => { e.preventDefault(); drop.classList.add("over"); });
