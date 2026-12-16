@@ -1,9 +1,11 @@
-# Extractor service + n8n. PDFs dropped into files/inbox/ are extracted and the
+# Extractor service (web app + API) + n8n. PDFs dropped into files/inbox/ are extracted and the
 # result lands in files/approved/ or files/review/ as JSON.
 services:
   extractor:
     build: .
     env_file: .env          # ANTHROPIC_API_KEY
+    ports:
+      - "127.0.0.1:8000:8000"   # web app and API, only on this machine
     restart: unless-stopped
 
   n8n:
