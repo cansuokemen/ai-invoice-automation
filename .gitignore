@@ -18,3 +18,4 @@ output/
 # Pipeline folders: keep the folders, not the documents
 files/*/*
 !files/*/.gitkeep
+.pytest_cache/
