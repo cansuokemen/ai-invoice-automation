@@ -1,10 +1,18 @@
 # ai-invoice-automation
 
-Extracts fields from PDF invoices with an LLM, validates them against a schema and routes them: consistent invoices are approved, the rest go to human review. An n8n workflow watches an inbox folder and calls the extractor as an HTTP service.
+Extracts fields from PDF invoices with an LLM, validates them against a schema and routes them: consistent invoices are approved, the rest go to human review. People use it through a web app (drag and drop PDFs, fix flagged fields, download a CSV); an n8n workflow does the same unattended for an inbox folder.
 
 ![Two invoices dropped into the inbox; n8n routes the consistent one to approved/ and the one whose total doesn't add up to review/](docs/demo.gif)
 
 <sub>Recorded from the running pipeline with `scripts/make_demo_gif.py`; every line is real output, only the wait is shortened.</sub>
+
+## Web app
+
+Open http://localhost:8000 after `docker compose up`. Drop PDFs (or tap to pick them on a phone); each one is read, checked and shown as a card. Flagged invoices say why, and their fields can be fixed in place: saving sends them to `POST /validate`, which applies the same rules again. **Accept as is** overrides a flag, **Download CSV** exports everything with its status and whether a person changed it. **Try three sample invoices** loads fake invoices for a quick look.
+
+<img src="docs/web-app-phone.png" width="400" alt="The web app on an Android phone: one invoice flagged because subtotal plus VAT doesn't equal the total">
+
+<sub>Android emulator, Chrome. Results stay in the browser (localStorage); PDFs are not stored anywhere.</sub>
 
 ## Architecture
 
@@ -33,6 +41,7 @@ flowchart TB
 
 - **Extraction:** the PDF goes to Claude as a document; the reply is parsed into a Pydantic schema (vendor, tax id, invoice number, date, currency, subtotal, VAT, total). Turkish and English layouts, `10.000,00 TL` style amounts and `03.12.2026` style dates are handled without extra parsing code.
 - **Validation:** an invoice is flagged for review when a required field is missing or `subtotal + VAT != total`. The model is told to return null instead of guessing.
+- **Web app:** plain HTML/CSS/JS served by the same FastAPI app; no build step. Uploads run two at a time; text cells in the CSV are guarded against spreadsheet formula injection.
 - **Service:** `POST /extract` rejects non-PDFs (415) and files over 10 MB (413); API failures return 502 instead of a fake result.
 - **Workflow:** n8n folder trigger → extractor → IF → JSON file in `approved/` or `review/`.
 
@@ -59,7 +68,7 @@ cp .env.example .env               # put your key in .env (git ignores it)
 **Whole pipeline (n8n + extractor):**
 
 ```bash
-docker compose up -d --build
+docker compose up -d --build            # web app: http://localhost:8000
 docker compose exec n8n n8n import:workflow --input=/workflows/invoice-pipeline.json
 docker compose exec n8n n8n publish:workflow --id=invoicePipeline01
 docker compose restart n8n
@@ -76,16 +85,26 @@ set -a; . ./.env; set +a
 .venv/bin/python scripts/make_samples.py          # regenerate samples + expected.json
 .venv/bin/python src/extract.py samples/*.pdf -o output/invoices.csv
 .venv/bin/python src/eval.py output/invoices.csv samples/expected.json
+.venv/bin/uvicorn service:app --app-dir src --port 8000   # web app alone
+```
+
+**Tests** (offline, the Claude call is replaced):
+
+```bash
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
 ```
 
 ## Layout
 
 ```
 src/extract.py        extraction + validation, CLI that writes a CSV
-src/service.py        FastAPI wrapper used by n8n
+src/service.py        FastAPI: web app, /extract, /validate
+src/web/              the web app (index.html, app.js, app.css)
 src/eval.py           scores a CSV against expected.json
 scripts/make_samples.py  fake invoices + ground truth
 scripts/make_demo_gif.py records the running pipeline into docs/demo.gif (needs requirements-dev.txt)
+tests/                service tests (pytest)
 n8n/invoice-pipeline.json  the workflow
 docker-compose.yml    extractor + n8n
 ```
