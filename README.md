@@ -10,29 +10,22 @@ Extracts fields from PDF invoices with an LLM, validates them against a schema a
 
 ```mermaid
 flowchart TB
-    pdf(["PDF invoice"]) -->|dropped into| inbox[/"files/inbox/"/]
-
+    inbox[/"files/inbox/*.pdf"/]
     subgraph compose ["docker compose"]
-        direction TB
-        subgraph n8n ["n8n workflow"]
-            direction LR
-            trigger["Folder trigger"] --> read["Read file"]
-            read --> post["HTTP POST /extract"]
-            post --> check{"needs_review?"}
-        end
-        subgraph svc ["extractor (FastAPI)"]
-            direction LR
-            guard["Checks: PDF only, 10 MB max"] --> llm["Claude: document in, schema out"]
-            llm --> rules["Rules: required fields, subtotal + VAT = total"]
-        end
+        trigger["n8n: folder trigger, read file"]
+        api["extractor (FastAPI)<br/>PDF only, 10 MB max"]
+        rules["rules: required fields,<br/>subtotal + VAT = total"]
+        route{"n8n: needs_review?"}
     end
+    claude[("Claude API<br/>document in, schema out")]
 
     inbox --> trigger
-    post -->|multipart PDF| guard
-    rules -->|JSON + needs_review| check
-    llm <-->|Messages API| claude[("Anthropic API")]
-    check -->|no| approved[/"files/approved/*.json"/]
-    check -->|yes| review[/"files/review/*.json"/]
+    trigger -->|"POST /extract"| api
+    api <--> claude
+    api --> rules
+    rules -->|"JSON + needs_review"| route
+    route -->|no| approved[/"files/approved/*.json"/]
+    route -->|yes| review[/"files/review/*.json"/]
 ```
 
 
