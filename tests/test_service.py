@@ -83,3 +83,9 @@ def test_api_failure_is_502_not_a_fake_result(client, monkeypatch):
     r = upload(client)
     assert r.status_code == 502
     assert "extraction failed" in r.json()["detail"]
+
+
+def test_serves_web_app(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "Invoice reader" in r.text

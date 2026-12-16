@@ -1,5 +1,6 @@
-"""HTTP service around the extractor, for n8n (or anything else) to call.
+"""HTTP service around the extractor: a web app for people, an API for n8n.
 
+GET  /         the web app (src/web): drop PDFs, review and fix results
 POST /extract  multipart form, field "file": a PDF invoice
                -> 200 {file, <invoice fields>, needs_review, review_reason}
 GET  /health   -> 200 {"status": "ok"}
@@ -10,8 +11,11 @@ Usage:
     uvicorn service:app --app-dir src --host 0.0.0.0 --port 8000
 """
 
+from pathlib import Path
+
 import anthropic
 from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi.staticfiles import StaticFiles
 
 from extract import extract, review_reason
 
@@ -41,3 +45,7 @@ def extract_invoice(file: UploadFile) -> dict:
         raise HTTPException(422, str(exc)) from exc
     reason = review_reason(inv)
     return {"file": file.filename, **inv.model_dump(mode="json"), "needs_review": bool(reason), "review_reason": reason}
+
+
+# Last, so the API routes above take precedence over static files.
+app.mount("/", StaticFiles(directory=Path(__file__).parent / "web", html=True), name="web")

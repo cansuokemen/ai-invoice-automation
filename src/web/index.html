@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice reader</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>Invoice reader</h1>
+    <p>Drop PDF invoices. Fields are read by Claude and checked; anything that doesn't add up is marked for you to review.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <label id="drop" class="drop" for="picker">
+    <input id="picker" type="file" accept="application/pdf,.pdf" multiple>
+    <span class="drop-title">Drop PDF invoices here</span>
+    <span class="drop-sub">or tap to choose files · PDF only, up to 10 MB each</span>
+  </label>
+  <p id="notice" class="notice" role="alert" hidden></p>
+
+  <section aria-labelledby="results-title">
+    <div class="bar">
+      <h2 id="results-title">Invoices <span id="count" class="muted"></span></h2>
+    </div>
+    <p id="empty" class="muted">No invoices yet.</p>
+    <ul id="list" class="list" aria-live="polite"></ul>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
