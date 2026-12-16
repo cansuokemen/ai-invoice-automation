@@ -12,12 +12,12 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Courier >>
 endobj
 5 0 obj
-<< /Length 426 >>
+<< /Length 447 >>
 stream
 BT
-/F1 11 Tf
+/F1 10 Tf
 14 TL
-60 780 Td
+50 790 Td
 (ORNEK YAZILIM LTD. STI.) Tj
 T*
 (Vergi No: 1234567890) Tj
@@ -32,13 +32,15 @@ T*
 T*
 () Tj
 T*
-(Web sitesi bakim hizmeti \(Aralik\)      10.000,00 TL) Tj
+(Web sitesi bakim hizmeti \(Aralik\)         10.000,00 TL) Tj
 T*
-(Ara Toplam:                            10.000,00 TL) Tj
+() Tj
 T*
-(KDV %20:                                2.000,00 TL) Tj
+(Ara Toplam:                               10.000,00 TL) Tj
 T*
-(Genel Toplam:                          12.000,00 TL) Tj
+(KDV %20:                                   2.000,00 TL) Tj
+T*
+(Genel Toplam:                             12.000,00 TL) Tj
 T*
 ET
 endstream
@@ -54,5 +56,5 @@ xref
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-786
+807
 %%EOF

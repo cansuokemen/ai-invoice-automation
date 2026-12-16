@@ -55,8 +55,8 @@ def review_reason(inv: Invoice) -> str:
     return ""
 
 
-def extract(client: anthropic.Anthropic, pdf: Path) -> Invoice:
-    data = base64.standard_b64encode(pdf.read_bytes()).decode("ascii")
+def extract(client: anthropic.Anthropic, pdf: bytes) -> Invoice:
+    data = base64.standard_b64encode(pdf).decode("ascii")
     response = client.messages.parse(
         model=MODEL,
         max_tokens=4096,
@@ -91,7 +91,7 @@ def main() -> int:
         writer.writeheader()
         for pdf in args.pdfs:
             try:
-                inv = extract(client, pdf)
+                inv = extract(client, pdf.read_bytes())
             except (anthropic.APIError, RuntimeError) as exc:
                 # One bad file shouldn't stop the batch; it lands in the CSV for review.
                 failures += 1

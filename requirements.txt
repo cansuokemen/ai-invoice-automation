@@ -1,2 +1,5 @@
 anthropic
 pydantic>=2
+fastapi
+uvicorn
+python-multipart

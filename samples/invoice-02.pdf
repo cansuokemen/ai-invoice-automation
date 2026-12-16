@@ -12,15 +12,15 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Courier >>
 endobj
 5 0 obj
-<< /Length 387 >>
+<< /Length 438 >>
 stream
 BT
-/F1 11 Tf
+/F1 10 Tf
 14 TL
-60 780 Td
+50 790 Td
 (Northwind Cloud GmbH) Tj
 T*
-(VAT ID: DE999999999) Tj
+(Tax ID: DE999999999) Tj
 T*
 () Tj
 T*
@@ -28,17 +28,19 @@ T*
 T*
 (Invoice #: NW-88412) Tj
 T*
-(Date: 2026-11-28) Tj
+(Date: Nov 28, 2026) Tj
 T*
 () Tj
 T*
-(Cloud hosting, November           420.00 EUR) Tj
+(Cloud hosting, November                     420.00 EUR) Tj
 T*
-(Subtotal:                         420.00 EUR) Tj
+() Tj
 T*
-(VAT 19%:                           79.80 EUR) Tj
+(Subtotal:                                   420.00 EUR) Tj
 T*
-(Total due:                        499.80 EUR) Tj
+(VAT 19%:                                     79.80 EUR) Tj
+T*
+(Total due:                                  499.80 EUR) Tj
 T*
 ET
 endstream
@@ -54,5 +56,5 @@ xref
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-747
+798
 %%EOF

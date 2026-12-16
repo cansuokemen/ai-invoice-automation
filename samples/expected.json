@@ -1,0 +1,112 @@
+{
+  "invoice-01.pdf": {
+    "vendor_name": "ORNEK YAZILIM LTD. STI.",
+    "vendor_tax_id": "1234567890",
+    "invoice_number": "ORN2026000123",
+    "invoice_date": "2026-12-03",
+    "currency": "TRY",
+    "subtotal": 10000.0,
+    "vat_amount": 2000.0,
+    "total": 12000.0,
+    "needs_review": false
+  },
+  "invoice-02.pdf": {
+    "vendor_name": "Northwind Cloud GmbH",
+    "vendor_tax_id": "DE999999999",
+    "invoice_number": "NW-88412",
+    "invoice_date": "2026-11-28",
+    "currency": "EUR",
+    "subtotal": 420.0,
+    "vat_amount": 79.8,
+    "total": 499.8,
+    "needs_review": false
+  },
+  "invoice-03-bad-total.pdf": {
+    "vendor_name": "DENEME KIRTASIYE A.S.",
+    "vendor_tax_id": "9876543210",
+    "invoice_number": "DKA-2026-0457",
+    "invoice_date": "2026-12-10",
+    "currency": "TRY",
+    "subtotal": 1500.0,
+    "vat_amount": 300.0,
+    "total": 1850.0,
+    "needs_review": true
+  },
+  "invoice-04.pdf": {
+    "vendor_name": "KARADENIZ LOJISTIK A.S.",
+    "vendor_tax_id": "4567890123",
+    "invoice_number": "KRL2026001988",
+    "invoice_date": "2026-10-15",
+    "currency": "TRY",
+    "subtotal": 20200.0,
+    "vat_amount": 4040.0,
+    "total": 24240.0,
+    "needs_review": false
+  },
+  "invoice-05.pdf": {
+    "vendor_name": "Bluebird Design Studio LLC",
+    "vendor_tax_id": "US-84-1234567",
+    "invoice_number": "BB-2026-117",
+    "invoice_date": "2026-09-02",
+    "currency": "USD",
+    "subtotal": 2000.0,
+    "vat_amount": 0.0,
+    "total": 2000.0,
+    "needs_review": false
+  },
+  "invoice-06.pdf": {
+    "vendor_name": "ANADOLU GIDA SAN. TIC. LTD. STI.",
+    "vendor_tax_id": "3216549870",
+    "invoice_number": "AGS2026004410",
+    "invoice_date": "2026-11-07",
+    "currency": "TRY",
+    "subtotal": 24800.0,
+    "vat_amount": 2480.0,
+    "total": 27280.0,
+    "needs_review": false
+  },
+  "invoice-07-no-number.pdf": {
+    "vendor_name": "YILDIZ ELEKTRIK MUH.",
+    "vendor_tax_id": "7418529630",
+    "invoice_number": null,
+    "invoice_date": "2026-12-01",
+    "currency": "TRY",
+    "subtotal": 4500.0,
+    "vat_amount": 900.0,
+    "total": 5400.0,
+    "needs_review": true
+  },
+  "invoice-08.pdf": {
+    "vendor_name": "Fjord Analytics AS",
+    "vendor_tax_id": "NO912345678MVA",
+    "invoice_number": "FA-0042",
+    "invoice_date": "2026-08-31",
+    "currency": "EUR",
+    "subtotal": 2000.0,
+    "vat_amount": 500.0,
+    "total": 2500.0,
+    "needs_review": false
+  },
+  "invoice-09.pdf": {
+    "vendor_name": "MAVI DENIZ OTELCILIK A.S.",
+    "vendor_tax_id": "1597534862",
+    "invoice_number": "MDO2026000876",
+    "invoice_date": "2026-07-19",
+    "currency": "TRY",
+    "subtotal": 17500.0,
+    "vat_amount": 1750.0,
+    "total": 19250.0,
+    "needs_review": false
+  },
+  "invoice-10-bad-total.pdf": {
+    "vendor_name": "Copperline Print Ltd",
+    "vendor_tax_id": "GB123456789",
+    "invoice_number": "CP-55120",
+    "invoice_date": "2026-11-20",
+    "currency": "GBP",
+    "subtotal": 275.0,
+    "vat_amount": 55.0,
+    "total": 300.0,
+    "needs_review": true
+  }
+}

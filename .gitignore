@@ -14,3 +14,7 @@ output/
 # IDE / OS
 .idea/
 .DS_Store
+
+# Pipeline folders: keep the folders, not the documents
+files/*/*
+!files/*/.gitkeep

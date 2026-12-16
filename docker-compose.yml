@@ -1,0 +1,26 @@
+# Extractor service + n8n. PDFs dropped into files/inbox/ are extracted and the
+# result lands in files/approved/ or files/review/ as JSON.
+services:
+  extractor:
+    build: .
+    env_file: .env          # ANTHROPIC_API_KEY
+    restart: unless-stopped
+
+  n8n:
+    image: n8nio/n8n:3.6.5
+    ports:
+      - "127.0.0.1:5678:5678"   # editor only on this machine
+    environment:
+      # n8n blocks these two nodes by default; re-enable only the folder trigger.
+      NODES_EXCLUDE: '["n8n-nodes-base.executeCommand"]'
+      GENERIC_TIMEZONE: Europe/Istanbul
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./files:/home/node/.n8n-files   # the only folder n8n may read/write
+      - ./n8n:/workflows:ro
+    depends_on:
+      - extractor
+    restart: unless-stopped
+
+volumes:
+  n8n_data:

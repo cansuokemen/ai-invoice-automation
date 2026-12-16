@@ -12,12 +12,12 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Courier >>
 endobj
 5 0 obj
-<< /Length 422 >>
+<< /Length 443 >>
 stream
 BT
-/F1 11 Tf
+/F1 10 Tf
 14 TL
-60 780 Td
+50 790 Td
 (DENEME KIRTASIYE A.S.) Tj
 T*
 (Vergi No: 9876543210) Tj
@@ -32,13 +32,15 @@ T*
 T*
 () Tj
 T*
-(Ofis malzemesi                          1.500,00 TL) Tj
+(Ofis malzemesi                             1.500,00 TL) Tj
 T*
-(Ara Toplam:                             1.500,00 TL) Tj
+() Tj
 T*
-(KDV %20:                                  300,00 TL) Tj
+(Ara Toplam:                                1.500,00 TL) Tj
 T*
-(Genel Toplam:                           1.850,00 TL) Tj
+(KDV %20:                                     300,00 TL) Tj
+T*
+(Genel Toplam:                              1.850,00 TL) Tj
 T*
 ET
 endstream
@@ -54,5 +56,5 @@ xref
 trailer
 << /Size 6 /Root 1 0 R >>
 startxref
-782
+803
 %%EOF

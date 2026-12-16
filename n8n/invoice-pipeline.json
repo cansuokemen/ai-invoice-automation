@@ -1,0 +1,125 @@
+{
+  "id": "invoicePipeline01",
+  "name": "Invoice pipeline: inbox -> extractor -> approved / review",
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "nodes": [
+    {
+      "id": "a1",
+      "name": "New PDF in inbox",
+      "type": "n8n-nodes-base.localFileTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "parameters": {
+        "triggerOn": "folder",
+        "path": "/home/node/.n8n-files/inbox",
+        "events": ["add"],
+        "options": { "awaitWriteFinish": true }
+      }
+    },
+    {
+      "id": "a2",
+      "name": "Read PDF",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [220, 0],
+      "parameters": { "operation": "read", "fileSelector": "={{ $json.path }}", "options": {} }
+    },
+    {
+      "id": "a3",
+      "name": "Extract fields",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "http://extractor:8000/extract",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            { "parameterType": "formBinaryData", "name": "file", "inputDataFieldName": "data" }
+          ]
+        },
+        "options": { "timeout": 120000 }
+      }
+    },
+    {
+      "id": "a4",
+      "name": "Needs review?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [660, 0],
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.needs_review }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a5",
+      "name": "To JSON (review)",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [880, -100],
+      "parameters": { "operation": "toJson", "mode": "each", "options": { "fileName": "={{ $json.file }}.json" } }
+    },
+    {
+      "id": "a6",
+      "name": "Save to review/",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [1100, -100],
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/home/node/.n8n-files/review/{{ $binary.data.fileName }}",
+        "dataPropertyName": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "a7",
+      "name": "To JSON (approved)",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [880, 100],
+      "parameters": { "operation": "toJson", "mode": "each", "options": { "fileName": "={{ $json.file }}.json" } }
+    },
+    {
+      "id": "a8",
+      "name": "Save to approved/",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [1100, 100],
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/home/node/.n8n-files/approved/{{ $binary.data.fileName }}",
+        "dataPropertyName": "data",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "New PDF in inbox": { "main": [[{ "node": "Read PDF", "type": "main", "index": 0 }]] },
+    "Read PDF": { "main": [[{ "node": "Extract fields", "type": "main", "index": 0 }]] },
+    "Extract fields": { "main": [[{ "node": "Needs review?", "type": "main", "index": 0 }]] },
+    "Needs review?": {
+      "main": [
+        [{ "node": "To JSON (review)", "type": "main", "index": 0 }],
+        [{ "node": "To JSON (approved)", "type": "main", "index": 0 }]
+      ]
+    },
+    "To JSON (review)": { "main": [[{ "node": "Save to review/", "type": "main", "index": 0 }]] },
+    "To JSON (approved)": { "main": [[{ "node": "Save to approved/", "type": "main", "index": 0 }]] }
+  }
+}
