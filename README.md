@@ -9,19 +9,19 @@ Extracts fields from PDF invoices with an LLM, validates them against a schema a
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     pdf(["PDF invoice"]) -->|dropped into| inbox[/"files/inbox/"/]
 
     subgraph compose ["docker compose"]
-        direction LR
+        direction TB
         subgraph n8n ["n8n workflow"]
-            direction TB
+            direction LR
             trigger["Folder trigger"] --> read["Read file"]
             read --> post["HTTP POST /extract"]
             post --> check{"needs_review?"}
         end
         subgraph svc ["extractor (FastAPI)"]
-            direction TB
+            direction LR
             guard["Checks: PDF only, 10 MB max"] --> llm["Claude: document in, schema out"]
             llm --> rules["Rules: required fields, subtotal + VAT = total"]
         end
