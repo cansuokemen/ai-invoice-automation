@@ -89,3 +89,17 @@ def test_serves_web_app(client):
     r = client.get("/")
     assert r.status_code == 200
     assert "Invoice reader" in r.text
+
+
+def test_validate_uses_the_same_rules(client):
+    fields = GOOD.model_dump(mode="json")
+    assert client.post("/validate", json=fields).json() == {"needs_review": False, "review_reason": ""}
+    fixed_wrong = {**fields, "total": 130}
+    assert client.post("/validate", json=fixed_wrong).json()["review_reason"] == "subtotal + vat != total"
+    missing = {**fields, "invoice_number": None}
+    assert client.post("/validate", json=missing).json()["review_reason"] == "missing: invoice_number"
+
+
+def test_validate_rejects_bad_types(client):
+    r = client.post("/validate", json={**GOOD.model_dump(mode="json"), "invoice_date": "not a date"})
+    assert r.status_code == 422

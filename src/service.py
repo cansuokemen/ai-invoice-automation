@@ -3,6 +3,8 @@
 GET  /         the web app (src/web): drop PDFs, review and fix results
 POST /extract  multipart form, field "file": a PDF invoice
                -> 200 {file, <invoice fields>, needs_review, review_reason}
+POST /validate JSON invoice fields (e.g. after a person corrected them)
+               -> 200 {needs_review, review_reason}, same rules as /extract
 GET  /health   -> 200 {"status": "ok"}
 
 Requires ANTHROPIC_API_KEY in the environment.
@@ -17,7 +19,7 @@ import anthropic
 from fastapi import FastAPI, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 
-from extract import extract, review_reason
+from extract import Invoice, extract, review_reason
 
 MAX_BYTES = 10 * 1024 * 1024  # well under the API's 32 MB request limit
 
@@ -45,6 +47,13 @@ def extract_invoice(file: UploadFile) -> dict:
         raise HTTPException(422, str(exc)) from exc
     reason = review_reason(inv)
     return {"file": file.filename, **inv.model_dump(mode="json"), "needs_review": bool(reason), "review_reason": reason}
+
+
+
+@app.post("/validate")
+def validate_invoice(inv: Invoice) -> dict:
+    reason = review_reason(inv)
+    return {"needs_review": bool(reason), "review_reason": reason}
 
 
 # Last, so the API routes above take precedence over static files.
