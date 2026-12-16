@@ -29,6 +29,23 @@
   const items = [];
   let nextId = 1;
 
+  // Read results survive a reload; the PDFs themselves are not stored.
+  const STORE = "invoice-reader:v1";
+  function persist() {
+    try {
+      const done = items.filter((i) => i.status === "done").map(({ file, ...rest }) => rest);
+      localStorage.setItem(STORE, JSON.stringify(done));
+    } catch { /* storage full or disabled: the list still works for this visit */ }
+  }
+  function restore() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE) || "[]");
+      if (!Array.isArray(saved)) return;
+      items.push(...saved.filter((i) => i && i.status === "done" && i.data));
+      nextId = Math.max(0, ...items.map((i) => i.id)) + 1;
+    } catch { /* unreadable: start empty */ }
+  }
+
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const byId = (id) => items.find((i) => i.id === id);
   const fmtMoney = (n, cur) => n == null ? "—" : `${Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur ?? ""}`.trim();
@@ -197,7 +214,7 @@
         <div class="actions">
           <button type="submit" class="primary" data-action="save">Save changes</button>
           ${review ? `<button type="button" data-action="accept">Accept as is</button>` : ""}
-          <button type="button" data-action="pdf">View PDF</button>
+          ${item.file ? `<button type="button" data-action="pdf">View PDF</button>` : ""}
           <button type="button" class="ghost" data-action="remove">Remove</button>
         </div>
       </form>`;
@@ -247,6 +264,7 @@
     $("count").textContent = items.length ? `(${items.length}${review ? ` · ${review} to review` : ""})` : "";
     $("export").disabled = !items.some((i) => i.status === "done");
     $("clear").disabled = items.length === 0 || items.some((i) => i.status === "extracting");
+    persist();
   }
 
   // ---- events
@@ -282,5 +300,6 @@
     if (item) item.open = e.target.open;
   }, true);
 
+  restore();
   renderList();
 }
