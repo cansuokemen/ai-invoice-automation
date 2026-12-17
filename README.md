@@ -1,18 +1,36 @@
 # ai-invoice-automation
 
-Extracts fields from PDF invoices with an LLM, validates them against a schema and routes them: consistent invoices are approved, the rest go to human review. People use it through a web app (drag and drop PDFs, fix flagged fields, download a CSV); an n8n workflow does the same unattended for an inbox folder.
+**English** · [Türkçe](README.tr.md)
 
-![Two invoices dropped into the inbox; n8n routes the consistent one to approved/ and the one whose total doesn't add up to review/](docs/demo.gif)
+Reads PDF invoices, pulls out the fields and flags the ones that don't add up, so a person checks only the problem invoices instead of typing every one into a spreadsheet.
 
-<sub>Recorded from the running pipeline with `scripts/make_demo_gif.py`; every line is real output, only the wait is shortened.</sub>
+![The web app: three sample invoices are read, two are flagged with the reason, the missing invoice number is filled in and the invoice is approved after a re-check](docs/web-app.gif)
+
+<sub>Screenshots of the running app; the reading wait was stretched so it shows.</sub>
+
+**In short**
+
+- **Use:** drop PDFs on a web page (works on a phone too). Vendor, tax ID, invoice number, date, currency and amounts are read by Claude.
+- **Checks:** a missing field or subtotal + VAT ≠ total puts the invoice in "Needs review" with the reason. Fix it in place and it is checked again; export everything as CSV.
+- **Measured:** 80 / 80 fields and 10 / 10 invoices correct on a 10-invoice test set ([details](#evaluation)).
+- **Unattended mode:** the same engine runs in n8n, sorting PDFs from an inbox folder into `approved/` and `review/`.
+- **Built with:** Python, FastAPI, Pydantic, Claude API, n8n, Docker, plain HTML/JS, pytest.
 
 ## Web app
 
-Open http://localhost:8000 after `docker compose up`. Drop PDFs (or tap to pick them on a phone); each one is read, checked and shown as a card. Flagged invoices say why, and their fields can be fixed in place: saving sends them to `POST /validate`, which applies the same rules again. **Accept as is** overrides a flag, **Download CSV** exports everything with its status and whether a person changed it. **Try three sample invoices** loads fake invoices for a quick look.
+Open http://localhost:8000 after `docker compose up` ([Run](#run)). Drop PDFs (or tap to pick them on a phone); each one is read, checked and shown as a card. Flagged invoices say why, and their fields can be fixed in place: saving sends them to `POST /validate`, which applies the same rules again. **Accept as is** overrides a flag, **Download CSV** exports everything with its status and whether a person changed it. **Try three sample invoices** loads fake invoices for a quick look.
 
 <img src="docs/web-app-phone.png" width="400" alt="The web app on an Android phone: one invoice flagged because subtotal plus VAT doesn't equal the total">
 
 <sub>Android emulator, Chrome. Results stay in the browser (localStorage); PDFs are not stored anywhere.</sub>
+
+## Unattended mode (n8n)
+
+An n8n workflow watches an inbox folder and calls the same extractor as an HTTP service; each invoice lands as JSON in `approved/` or `review/`.
+
+![Two invoices dropped into the inbox; n8n routes the consistent one to approved/ and the one whose total doesn't add up to review/](docs/demo.gif)
+
+<sub>Recorded from the running pipeline with `scripts/make_demo_gif.py`; every line is real output, only the wait is shortened.</sub>
 
 ## Architecture
 
